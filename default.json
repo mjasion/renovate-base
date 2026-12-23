@@ -1,5 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Shared rules for every mjasion repository",
   "extends": [
     "config:recommended",
     ":automergePr",
@@ -20,69 +21,95 @@
     "group:eslint-config-globexMonorepo",
     "group:eslint-stylisticMonorepo",
     "group:test",
-    "helpers:pinGitHubActionDigests",
+    "helpers:pinGitHubActionDigestsToSemver",
     "group:recommended"
   ],
   "timezone": "Europe/Warsaw",
+  "schedule": ["on saturday"],
+  "updateNotScheduled": false,
   "prConcurrentLimit": 0,
   "prHourlyLimit": 0,
   "configMigration": true,
   "rebaseWhen": "conflicted",
-  "labels": [
-    "renovate"
-  ],
+  "labels": ["renovate"],
+  "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"],
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "schedule": ["at any time"],
+    "labels": ["security", "renovate"]
+  },
   "argocd": {
-    "fileMatch": [
-      "\\.yaml$"
-    ]
+    "managerFilePatterns": ["/\\.yaml$/"]
   },
   "kubernetes": {
-    "fileMatch": [
-      "\\.yaml$"
-    ]
+    "managerFilePatterns": ["/\\.yaml$/"]
   },
   "packageRules": [
     {
-      "description": "Critical security updates (patch) - immediate automerge",
+      "description": "Patch updates are automerged. Those outside the groups below (e.g. Kubernetes images and Helm charts) share one PR",
       "matchUpdateTypes": ["patch"],
-      "matchDatasources": ["*"],
-      "vulnerabilityAlerts": {
-        "enabled": true
-      },
-      "prPriority": 10,
-      "groupName": null,
-      "schedule": null,
-      "separateMinorPatch": false,
-      "separateMajorMinor": false,
-      "automerge": true,
-      "automergeType": "pr",
-      "labels": ["security", "automerge", "renovate"]
-    },
-    {
+      "matchPackageNames": ["*"],
       "groupName": "all patch dependencies",
       "groupSlug": "all-patch",
-      "matchPackageNames": [
-        "*"
-      ],
-      "matchUpdateTypes": [
-        "patch"
-      ],
-      "schedule": ["on saturday and sunday"]
+      "automerge": true,
+      "automergeType": "pr",
+      "prPriority": 10,
+      "labels": ["automerge", "renovate"]
     },
     {
       "description": "Group ai-sdk packages",
       "groupName": "ai-sdk packages",
-      "matchPackagePatterns": [
-        "^@ai-sdk/",
-        "^@ai"
-      ]
+      "matchPackageNames": ["/^@ai/"]
     },
     {
       "description": "Group Arcjet packages",
       "groupName": "arcjet packages",
-      "matchPackagePatterns": [
-        "^@arcjet"
-      ]
+      "matchPackageNames": ["/^@arcjet/"]
+    },
+    {
+      "description": "One PR for every GitHub Action (versions and pinned digests)",
+      "matchManagers": ["github-actions"],
+      "groupName": "github-actions",
+      "labels": ["renovate"]
+    },
+    {
+      "description": "One PR for Docker images in Dockerfiles and compose files. Majors stay separate: a database or service major can need a migration. Kubernetes manifests, Helm and Argo CD are left out on purpose",
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "docker",
+      "labels": ["renovate"]
+    },
+    {
+      "description": "One PR for every Go module, so go.sum does not conflict between PRs",
+      "matchManagers": ["gomod"],
+      "groupName": "go",
+      "labels": ["renovate"]
+    },
+    {
+      "description": "The Go toolchain (golang image, setup-go) moves with the modules",
+      "matchManagers": ["dockerfile", "docker-compose", "github-actions"],
+      "matchDepNames": ["golang", "go"],
+      "groupName": "go",
+      "labels": ["renovate"]
+    },
+    {
+      "description": "One PR for every Python package",
+      "matchManagers": ["pip_requirements", "pip-compile", "pep621", "poetry"],
+      "groupName": "python",
+      "labels": ["renovate"]
+    },
+    {
+      "description": "Legacy cloudflare-go v0 module (no /vN suffix) was replaced by cloudflare-go/v7; never propose it again",
+      "matchDatasources": ["go"],
+      "matchPackageNames": ["github.com/cloudflare/cloudflare-go"],
+      "enabled": false
+    },
+    {
+      "description": "cloudflare-go majors are generated-SDK rewrites with API changes; the DDNS services update live DNS records, so review by hand",
+      "matchDatasources": ["go"],
+      "matchPackageNames": ["github.com/cloudflare/cloudflare-go/v*"],
+      "matchUpdateTypes": ["major"],
+      "automerge": false
     }
   ]
 }

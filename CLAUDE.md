@@ -1,47 +1,15 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Shared Renovate presets for the mjasion repositories. There is no build; the product is two JSON files. See `README.md` for usage, merge order and the validation command.
 
-## Project Overview
+- `default.json`: rules for every repository. Must be plain JSON (no comments or trailing commas); explain rules in `description`.
+- `node.json`: extends `default.json` and adds the release-age gate, security automerge and the npm group.
 
-This is a Renovate configuration repository that provides a base configuration for dependency management. The main configuration is stored in `default.json` which extends Renovate's recommended configuration with custom settings for automated dependency updates.
+## Rules
 
-## Architecture
-
-- **Configuration File**: `default.json` - Contains the Renovate bot configuration
-- **Schema**: Uses the official Renovate schema for validation
-- **Base Configuration**: Extends `config:recommended` with additional presets for auto-merging and Docker major updates
-
-## Key Configuration Details
-
-The Renovate configuration includes:
-- Timezone set to Europe/Warsaw
-- Scheduled runs on Saturdays between 10:00-16:00 (hours 1-7 of the week)
-- Auto-merge enabled for pull requests
-- Docker major version updates enabled
-- ArgoCD and Kubernetes YAML file pattern matching
-- Rebase when conflicted
-- No concurrent PR limit
-- Automatic labeling with "renovate"
-
-## Development Commands
-
-Since this is a configuration repository, there are no build, test, or lint commands. Changes are typically made directly to the `default.json` file and validated against the Renovate schema.
-
-## Repository Details
-
-- **License**: MIT License (see `LICENSE`)
-- **Owner**: Marcin Jasion (see `.github/CODEOWNERS`)
-- **Git Ignore**: Configured for Go projects but contains general patterns
-
-## File Structure
-
-```
-.
-├── README.md              # Project documentation
-├── default.json           # Main Renovate configuration
-├── LICENSE               # MIT license
-├── .github/CODEOWNERS    # Repository ownership
-├── .gitignore           # Git ignore patterns (Go-based template)
-└── CLAUDE.md            # This file
-```
+- A push to `main` affects every consumer immediately. Run the validator first.
+- Put a rule here when two or more repositories need it; otherwise keep it in the repository's own config.
+- Do not put `isVulnerabilityAlert` in `packageRules`: it is not a matcher, it marks every matched update as a security alert. Use `vulnerabilityAlerts`.
+- Do not set `automerge: true` in the `vulnerabilityAlerts` of `default.json`: it would also automerge security minors and majors, and a merge in the balena repositories deploys to devices.
+- Keep `schedule` out of `packageRules`: a group takes the schedule of its first update, so mixed schedules make the day unpredictable.
+- Do not group Kubernetes, Helm or Argo CD updates by ecosystem: they have no lockfile to conflict, and minors and majors of cluster services are reviewed one by one.
